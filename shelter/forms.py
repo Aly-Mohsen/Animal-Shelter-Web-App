@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import Layout, Row, Column, Submit, Field
-from .models import CustomUser, Animal, Breed
+from .models import CustomUser, Animal, Breed, AdoptionApplication
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -108,5 +108,61 @@ class AnimalListingForm(forms.ModelForm):
                 "Select a breed that  belongs to  the chosen animal type"
             )
         return cleaned_data
+
+class AdoptionApplicationForm(forms.ModelForm):
+    class Meta:
+        model = AdoptionApplication
+        fields = (
+            "living_situation",
+            "has_other_pets",
+            "other_pets_description",
+            "has_children",
+            "children_ages",
+        )
+        widgets = {
+            "living_situation": forms.Textarea(attrs={"rows": 4}),
+            "other_pets_description": forms.Textarea(attrs={"rows": 3}),
+            "children_ages": forms.TextInput(
+                attrs={"placeholder": "e.g. 4, 8, 12"}
+                ),
+        }
         
-    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        
+        self.helper = FormHelper()
+        self.helper.form_method = "post"
+        self.helper.label_class = "fw-bold"
+        self.helper.field_class = "mb-3"
+        
+        self.helper.layout = Layout(
+            "living_situation",
+            "has_other_pets",
+            "other_pets_description",
+            "has_children",
+            "children_ages",
+        )
+    def clean(self):
+        cleaned_data = super().clean()
+        
+        has_other_pets = cleaned_data.get("has_other_pets")
+        other_pets_description = cleaned_data.get("other_pets_description")
+        
+        has_children = cleaned_data.get("has_children")
+        children_ages = cleaned_data.get("children_ages")
+        
+        if not has_children:
+            cleaned_data["children_ages"] = ""
+        elif not children_ages:
+            self.add_error(
+                "children_ages",
+                "Please provide the ages of your children."
+            )
+        if not has_other_pets:
+            cleaned_data["other_pets_description"] = ""
+        elif not other_pets_description:
+            self.add_error(
+                "other_pets_description",
+                "Please provide a description of your other pets."
+            )
+        return cleaned_data

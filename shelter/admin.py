@@ -26,6 +26,11 @@ class AnimalAdmin(admin.ModelAdmin):
             'fields': ('is_vaccinated', 'is_spayed_neutered', 'special_needs')
         }),
     )
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.posted_by = request.user
+
+        super().save_model(request, obj, form, change)
 
 
 class AdoptionApplicationAdmin(admin.ModelAdmin):

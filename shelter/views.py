@@ -1,17 +1,18 @@
 from django.shortcuts import get_object_or_404, render, redirect
-from shelter.models import Animal, AnimalType, ShelterProfile
+from shelter.models import Animal, AnimalType, ShelterProfile,AdoptionApplication
 from django.contrib.auth import login
 from django.conf import settings
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.contrib.auth.views import LoginView
 from django.urls import reverse
-from django.db import transaction
+from django.db import transaction, IntegrityError
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from .forms import (
     CustomUserCreationForm,
     CustomLoginForm,
     AnimalListingForm,
+    AdoptionApplicationForm,
     )
 
 
@@ -125,7 +126,87 @@ def signup(request):
         form = CustomUserCreationForm()
 
     return render(request, "registration/signup.html", {"form": form})
-            
+
+@login_required
+def adoption_application_create(request, pk):
+    animal = get_object_or_404(Animal, pk=pk)
+    
+    if animal.status != 'available':
+        messages.error(
+            request,
+            "This animal is not available for adoption."
+            )
+        return redirect('shelter:animal_detail', pk=animal.pk)
+    if request.method == "POST":
+        form = AdoptionApplicationForm(request.POST)
+        
+        if form.is_valid():
+            try:
+                
+                with transaction.atomic():
+                    #lock animal row to prevent race conditions
+                    animal = get_object_or_404(
+                        Animal.objects.select_for_update(),
+                        pk = pk
+                    )
+                    if animal.status != "available":
+                        messages.error(
+                            request,
+                            "This animal is no longer available for adoption."
+                        )
+                        return redirect(
+                            'shelter:animal_detail',
+                            pk=animal.pk
+                        )
+                        
+                    existing_application = AdoptionApplication.objects.filter(
+                        animal = animal,
+                        applicant = request.user,
+                    ).exclude(status="withdrawn").exists()
+                    
+                    if existing_application:
+                        messages.error(
+                            request,
+                            "You already have an active or previusly processed adoption application for this animal."
+                        )
+                        return redirect(
+                            'shelter:animal_detail',
+                            pk = animal.pk
+                        )
+                    application = form.save(commit=False)
+                    
+                    #server Controlled fields
+                    application.animal = animal
+                    application.applicant = request.user
+                    application.save()
+            except IntegrityError:
+                messages.error(
+                    request,
+                    "An adoption application for this animal already exists for you."
+                )
+                return redirect(
+                    'shelter:animal_detail',
+                    pk = animal.pk
+                )
+            messages.success(
+                request,
+                "Your adoption application has been submitted successfully."
+            )
+            return redirect(
+                'shelter:animal_detail',
+                pk = animal.pk
+            )
+    else:
+        form = AdoptionApplicationForm()
+    
+    return render(
+        request,
+        "shelter/adoption_application_create.html",
+        {
+            "form": form,
+            "animal": animal
+        }
+    )
 class CustomLoginView(LoginView):
     authentication_form = CustomLoginForm
     template_name = "registration/login.html"

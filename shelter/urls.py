@@ -7,11 +7,11 @@ from shelter import views as shelter_views
 app_name = 'shelter'
 
 urlpatterns = [
-    path('',views.home, name = 'home'),
+    path('',views.home, name = 'home',),
     path('animals/',views.animal_list,name = 'animal_list',),
-    path("animals/<int:pk>/", views.animal_detail, name="animal_detail"),
-    path("animals/create/", views.animal_create, name = "animal_create"),
-
+    path("animals/<int:pk>/", views.animal_detail, name="animal_detail",),
+    path("animals/create/", views.animal_create, name = "animal_create",),
+    path("animals/<int:pk>/apply/", views.adoption_application_create, name = "adoption_application_create",),
 
     # Auth
     path("login/", CustomLoginView.as_view(), name="login"),

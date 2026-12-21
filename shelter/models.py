@@ -160,7 +160,7 @@ class AdoptionApplication(models.Model):
     ]
 
     animal = models.ForeignKey(Animal, on_delete=models.CASCADE)
-    applicant = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)  # ✅ use CustomUser
+    applicant = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)  # use CustomUser
     application_date = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
     notes = models.TextField(blank=True)
@@ -175,3 +175,10 @@ class AdoptionApplication(models.Model):
 
     class Meta:
         ordering = ['-application_date']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['animal', 'applicant'],
+                condition=~models.Q(status='withdrawn'),
+                name='unique_non_withdrawn_application_per_applicant_animal',
+            )
+        ]
