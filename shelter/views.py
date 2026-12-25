@@ -207,6 +207,63 @@ def adoption_application_create(request, pk):
             "animal": animal
         }
     )
+
+@login_required
+def applicant_dashboard(request):
+    applications = (AdoptionApplication.objects.filter(applicant=request.user).select_related("animal", "animal__animal_type")
+                    )
+
+    return render(
+        request,
+        "shelter/applicant_dashboard.html",
+        {"applications": applications}
+    )
+
 class CustomLoginView(LoginView):
     authentication_form = CustomLoginForm
     template_name = "registration/login.html"
+
+@login_required
+def withdraw_adoption_application(request, pk):
+    if request.method != "POST":
+        return redirect("shelter:applicant_dashboard")
+
+    application = get_object_or_404(
+        AdoptionApplication,
+        pk=pk,
+        applicant=request.user
+        )
+
+    if application.status != "pending":
+        messages.error(
+            request,
+            "only Pending applications can be withdrawn."
+        )
+        return redirect("shelter:applicant_dashboard")
+    application.status = "withdrawn"
+    application.save(update_fields=["status"])
+
+    messages.success(
+        request,
+        "your adoption application has been withdrawn successfully."
+    )
+    return redirect("shelter:applicant_dashboard")
+
+
+@login_required
+def shelter_dashboard(request):
+    applications = (
+        AdoptionApplication.objects
+        .filter(animal__posted_by=request.user)
+        .select_related(
+            "animal",
+            "animal__animal_type",
+            "applicant",
+        )
+    )
+
+    return render(
+        request,
+        "shelter/shelter_dashboard.html",
+        {"applications": applications},
+    )

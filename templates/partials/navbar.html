@@ -14,9 +14,20 @@
                 <li class="nav-item"><a class="nav-link" href="{% url 'shelter:home' %}">Home</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'shelter:animal_list' %}">Animals</a></li>
                 {% if user.is_authenticated %}
-                <li class="nav-item"><a class="nav-link" href="{% url 'shelter:animal_create'%}">
-                    Create Listing
-                </a>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shelter:animal_create'%}">
+                        Create Listing
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shelter:applicant_dashboard' %}">
+                        My Applications
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'shelter:shelter_dashboard' %}">
+                        Manage Applications
+                    </a>
                 </li>
                 <li class="nav-item">
                     <form method="post" action="{% url 'shelter:logout' %}" class="d-inline">

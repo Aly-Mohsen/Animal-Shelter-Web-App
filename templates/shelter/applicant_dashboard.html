@@ -1,0 +1,75 @@
+ {% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">My Applications</h1>
+            <p class="text-muted mb-0">Track the status of your adoption applications.</p>
+        </div>
+    </div>
+
+    {% if applications %}
+        <div class="row g-4">
+            {% for application in applications %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h2 class="h5 card-title">
+                                {{ application.animal.name }}
+                            </h2>
+
+                            <p class="text-muted mb-2">
+                                {{ application.animal.animal_type.name }}
+                            </p>
+
+                            <p class="mb-2">
+                                <strong>Application date:</strong>
+                                {{ application.application_date|date:"M d, Y" }}
+                            </p>
+
+                            <p class="mb-3">
+                                <strong>Status:</strong>
+                                <span class="badge bg-secondary">
+                                    {{ application.get_status_display }}
+                                </span>
+                            </p>
+
+                            {% if application.status == "pending" %}
+                                <form
+                                    method="POST"
+                                    action="{% url 'shelter:withdraw_adoption_application' application.pk %}"
+                                    class="mb-2"
+                                    onsubmit="return confirm('Are you sure you want to withdraw this application?');"
+                                >
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger w-100">
+                                        Withdraw Application
+                                    </button>
+                                </form>
+                            {% endif %}
+
+                            <a
+                                href="{% url 'shelter:animal_detail' application.animal.pk %}"
+                                class="btn btn-outline-primary"
+                            >
+                                View Animal
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <h2 class="h5">No applications yet</h2>
+            <p class="text-muted">
+                You haven't submitted any adoption applications.
+            </p>
+            <a href="{% url 'shelter:animal_list' %}" class="btn btn-primary">
+                Browse Animals
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -12,7 +12,9 @@ urlpatterns = [
     path("animals/<int:pk>/", views.animal_detail, name="animal_detail",),
     path("animals/create/", views.animal_create, name = "animal_create",),
     path("animals/<int:pk>/apply/", views.adoption_application_create, name = "adoption_application_create",),
-
+    path("dashboard/", views.applicant_dashboard, name = "applicant_dashboard",),
+    path("applications/<int:pk>/withdraw/", views.withdraw_adoption_application, name = "withdraw_adoption_application",),
+    path("shelter/dashboard/", views.shelter_dashboard, name = "shelter_dashboard",),
     # Auth
     path("login/", CustomLoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(next_page="shelter:home"), name="logout"),

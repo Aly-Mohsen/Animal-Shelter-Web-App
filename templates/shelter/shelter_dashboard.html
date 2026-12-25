@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Shelter Dashboard</h1>
+            <p class="text-muted mb-0">
+                Review adoption applications submitted for your animal listings.
+            </p>
+        </div>
+    </div>
+
+    {% if applications %}
+        <div class="row g-4">
+            {% for application in applications %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h2 class="h5 card-title">
+                                {{ application.animal.name }}
+                            </h2>
+
+                            <p class="text-muted mb-2">
+                                {{ application.animal.animal_type.name }}
+                            </p>
+
+                            <hr>
+
+                            <h3 class="h6">Applicant Information</h3>
+
+                            <p class="mb-2">
+                                <strong>Name:</strong>
+                                {{ application.applicant.full_name|default:application.applicant.username }}
+                            </p>
+
+                            <p class="mb-2">
+                                <strong>Username:</strong>
+                                {{ application.applicant.username }}
+                            </p>
+
+                            <p class="mb-3">
+                                <strong>Application date:</strong>
+                                {{ application.application_date|date:"M d, Y" }}
+                            </p>
+
+                            <p class="mb-2">
+                                <strong>Status:</strong>
+
+                                {% if application.status == "pending" %}
+                                    <span class="badge bg-warning text-dark">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                {% elif application.status == "approved" %}
+                                    <span class="badge bg-success">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                {% elif application.status == "rejected" %}
+                                    <span class="badge bg-danger">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                {% elif application.status == "withdrawn" %}
+                                    <span class="badge bg-secondary">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                {% endif %}
+                            </p>
+
+                            <hr>
+
+                            <h3 class="h6">Household Information</h3>
+
+                            <p class="mb-2">
+                                <strong>Living situation:</strong>
+                                {{ application.living_situation }}
+                            </p>
+
+                            <p class="mb-2">
+                                <strong>Other pets:</strong>
+                                {{ application.has_other_pets|yesno:"Yes,No" }}
+                            </p>
+
+                            {% if application.has_other_pets and application.other_pets_description %}
+                                <p class="text-muted small">
+                                    {{ application.other_pets_description }}
+                                </p>
+                            {% endif %}
+
+                            <p class="mb-2">
+                                <strong>Children:</strong>
+                                {{ application.has_children|yesno:"Yes,No" }}
+                            </p>
+
+                            {% if application.has_children and application.children_ages %}
+                                <p class="text-muted small">
+                                    <strong>Children's ages:</strong>
+                                    {{ application.children_ages }}
+                                </p>
+                            {% endif %}
+
+                            <hr>
+
+                            <a
+                                href="{% url 'shelter:animal_detail' application.animal.pk %}"
+                                class="btn btn-outline-primary w-100"
+                            >
+                                View Animal
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <h2 class="h5">No applications yet</h2>
+            <p class="text-muted">
+                No one has submitted an adoption application for your listings yet.
+            </p>
+            <a href="{% url 'shelter:animal_create' %}" class="btn btn-primary">
+                Add an Animal
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
