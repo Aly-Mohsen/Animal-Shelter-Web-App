@@ -1,7 +1,6 @@
-
 import pytest
 
-from shelter.models import Animal, AnimalType
+from shelter.models import Animal, AnimalType, AdoptionApplication
 
 
 @pytest.fixture
@@ -72,3 +71,27 @@ def valid_adoption_data():
         "has_children": "False",
         "children_ages": "",
     }
+
+
+@pytest.fixture
+def adoption_applications(animals, django_user_model):
+    available_dog, _, _ = animals
+
+    applicants = [
+        django_user_model.objects.create_user(
+            username=f"applicant_{i}",
+            password="test-password",
+        )
+        for i in range(3)
+    ]
+
+    applications = [
+        AdoptionApplication.objects.create(
+            animal=available_dog,
+            applicant=applicant,
+            living_situation="I live in a suitable home.",
+        )
+        for applicant in applicants
+    ]
+
+    return available_dog, applications

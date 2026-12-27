@@ -1,8 +1,10 @@
+
 from django.shortcuts import get_object_or_404, render, redirect
 from shelter.models import Animal, AnimalType, ShelterProfile,AdoptionApplication
 from django.contrib.auth import login
 from django.conf import settings
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils import timezone
 from django.contrib.auth.views import LoginView
 from django.urls import reverse
 from django.db import transaction, IntegrityError
@@ -267,3 +269,126 @@ def shelter_dashboard(request):
         "shelter/shelter_dashboard.html",
         {"applications": applications},
     )
+
+@login_required
+def approve_adoption_application(request, pk):
+
+    if request.method != "POST":
+        return redirect("shelter:shelter_dashboard")
+
+    with transaction.atomic():
+        #retrieve and lock the animal using select_for_update()
+        #verify that the logged-in user is the animal's posted_by user.
+        #lock and retrieve the the selected application ,ensuring it belongs to that animal
+
+        animal = get_object_or_404(
+            Animal.objects.select_for_update(of=("self",)),
+            adoptionapplication__pk=pk,
+            posted_by=request.user
+        )
+
+        #verify the animal is still available for adoption.
+        if animal.status != "available":
+            messages.error(
+                request,
+                "This animal is no longer available for adoption.",
+            )
+            return redirect("shelter:shelter_dashboard")
+
+        #verify the application is still pending.
+        application = get_object_or_404(
+            AdoptionApplication.objects.select_for_update(),
+            pk=pk,
+            animal = animal,
+        )
+        if application.status != "pending":
+            messages.error(
+                request,
+                "This adoption application is no longer pending.",
+            )
+            return redirect("shelter:shelter_dashboard")
+
+        #mark the selected application as approved
+        #reject other pending applications for the same animal
+        application.status = "approved"
+        application.save(update_fields=["status"])
+
+        AdoptionApplication.objects.filter(
+            animal=animal,
+            status="pending",
+        ).exclude(
+            pk=application.pk,
+        ).update(status="rejected")
+
+
+        #change animal's status to pending
+        animal.status = "pending"
+        animal.save(update_fields=["status"])
+    messages.success(
+        request,
+        "The adoption application has been approved successfully.",
+    )
+    #commit everything to the database in a single transaction
+    return redirect("shelter:shelter_dashboard")
+
+@login_required
+def finalize_adoption(request, pk):
+    # Accept POST requests only.
+    if request.method != "POST":
+        return redirect("shelter:shelter_dashboard")
+
+    # Lock the animal first, then the selected application.
+    # Verify the logged-in user owns the listing through animal.posted_by.
+    with transaction.atomic():
+        animal = get_object_or_404(
+            Animal.objects.select_for_update(of=("self",)),
+            adoptionapplication__pk=pk,
+            posted_by=request.user,
+        )
+
+        # Require the animal to be pending.
+        if animal.status != "pending":
+            messages.error(
+                request,
+                "This animal is not waiting for adoption.",
+            )
+            return redirect("shelter:shelter_dashboard")
+
+        # Lock the application and verify it belongs to this animal.
+        application = get_object_or_404(
+            AdoptionApplication.objects.select_for_update(),
+            pk=pk,
+            animal=animal,
+        )
+
+        # Require the selected application to be approved.
+        if application.status != "approved":
+            messages.error(
+                request,
+                "Only approved applications can be finalized.",
+            )
+            return redirect("shelter:shelter_dashboard")
+
+        # Assign the applicant as the animal's owner.
+        animal.owner = application.applicant
+
+        # Mark the animal as adopted.
+        animal.status = "adopted"
+
+        # Record the adoption date.
+        animal.adoption_date = timezone.localdate()
+
+        # Commit all changes atomically.
+        animal.save(
+            update_fields=[
+                "owner",
+                "status",
+                "adoption_date",
+            ]
+        )
+
+    messages.success(
+        request,
+        "The adoption has been finalized successfully.",
+    )
+    return redirect("shelter:shelter_dashboard")
