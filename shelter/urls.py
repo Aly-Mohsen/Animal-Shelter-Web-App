@@ -15,7 +15,7 @@ urlpatterns = [
     path("dashboard/", views.applicant_dashboard, name = "applicant_dashboard",),
     path("applications/<int:pk>/withdraw/", views.withdraw_adoption_application, name = "withdraw_adoption_application",),
     path("applications/<int:pk>/approve/", views.approve_adoption_application, name = "approve_adoption_application",),
-    path("applications/<int:pk>/finalize/", views.finalize_adoption, name = "finalize_adoption",),
+    path("applications/<int:pk>/finalize/", views.finalize_adoption_view, name = "finalize_adoption",),
     path("shelter/dashboard/", views.shelter_dashboard, name = "shelter_dashboard",),
     # Auth
     path("login/", CustomLoginView.as_view(), name="login"),
